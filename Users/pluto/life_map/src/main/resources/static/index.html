@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人生地图 </title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="china.js" charset="UTF-8"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            /* 跨平台字体适配 */
+            font-family:
+                -apple-system, BlinkMacSystemFont, /* macOS Safari */
+                'Segoe UI', /* Windows */
+                'Microsoft YaHei', /* Windows 中文 */
+                'PingFang SC', /* macOS 中文 */
+                'Hiragino Sans GB', /* macOS 中文备选 */
+                'Helvetica Neue', Arial, sans-serif, /* 通用备选 */
+                'Apple Color Emoji', 'Segoe UI Emoji'; /* Emoji 支持 */
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            /* 改善移动端滚动 */
+            -webkit-overflow-scrolling: touch;
+            /* 禁用移动端选择高亮 */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            /* 移动端视口适配 */
+            height: 100dvh; /* 动态视口高度，支持的浏览器会使用 */
+            display: flex;
+        }
+
+        .left-panel {
+            width: 350px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .right-panel {
+            flex: 1;
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            text-align: center;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .chat-header p {
+            margin: 5px 0 0 0;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .chat-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+        }
+
+        .chat-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .chat-image-btn {
+            width: 50px;
+            height: 40px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .chat-image-btn:hover {
+            background: #e9ecef;
+            transform: translateY(-1px);
+        }
+
+        .chat-send-btn {
+            flex: 1;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: transform 0.2s ease;
+        }
+
+        .chat-send-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .image-preview {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            display: none;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+
+        .image-preview-controls {
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .image-preview-name {
+            font-size: 12px;
+            color: #666;
+            flex: 1;
+            margin-right: 10px;
+        }
+
+        .image-preview-remove {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .chat-message {
+            background: white;
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .chat-message-text {
+            margin-bottom: 6px;
+            font-size: 14px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .chat-message-time {
+            font-size: 11px;
+            color: #666;
+            text-align: right;
+        }
+
+        .chat-message-image {
+            max-width: 100%;
+            max-height: 150px;
+            border-radius: 6px;
+            margin-top: 8px;
+            object-fit: cover;
+        }
+
+        .header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            text-align: center;
+            color: white;
+            /* 移动端安全区域适配 */
+            padding-top: env(safe-area-inset-top, 0);
+        }
+
+        .header h1 {
+            font-size: clamp(20px, 4vw, 28px); /* 响应式字体大小 */
+            font-weight: 600; /* 更适合跨平台的字重 */
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            letter-spacing: 0.5px; /* 改善可读性 */
+        }
+
+        .header p {
+            font-size: clamp(12px, 2.5vw, 14px);
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        #main {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 触摸优化 */
+            touch-action: manipulation;
+        }
+
+        /* 模态框样式优化 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 12px; /* 更现代的圆角 */
+            box-shadow:
+                0 20px 40px rgba(0,0,0,0.15),
+                0 10px 20px rgba(0,0,0,0.1); /* 更好的阴影效果 */
+            z-index: 1000;
+            width: min(90vw, 500px); /* 更好的响应式宽度 */
+            max-height: min(90vh, 600px);
+            flex-direction: column;
+            /* 移动端安全区域适配 */
+            margin: env(safe-area-inset-top, 10px) env(safe-area-inset-right, 10px)
+                    env(safe-area-inset-bottom, 10px) env(safe-area-inset-left, 10px);
+        }
+
+        .modal[style*="block"] {
+            display: flex !important;
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 16px 20px;
+            font-size: 18px;
+            font-weight: 600;
+            position: relative;
+        }
+
+        .modal-content {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch; /* iOS 平滑滚动 */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px; /* 防止 iOS 缩放 */
+            margin-bottom: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 60px;
+            max-height: 120px;
+            transition: border-color 0.2s ease;
+            flex-shrink: 0;
+            /* 移动端优化 */
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .file-input {
+            margin: 15px 0;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .file-input:hover {
+            border-color: #667eea;
+        }
+
+        .file-input input[type="file"] {
+            width: 100%;
+            padding: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .message-list {
+            margin-top: 15px;
+            flex: 1;
+            max-height: 300px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 10px;
+            background: #fafafa;
+        }
+
+        #historySection {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0; /* 重要：允许flex子项收缩 */
+        }
+
+        #historySection h4 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #333;
+            flex-shrink: 0;
+        }
+
+        .message-card {
+            background: #f8f9fa;
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .message-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .message-text {
+            margin-bottom: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .message-image {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 6px;
+            margin-top: 8px;
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .message-image:hover {
+            transform: scale(1.02);
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            font-weight: 400;
+        }
+
+        .modal-footer {
+            padding: 16px 20px;
+            text-align: right;
+            border-top: 1px solid #eee;
+            background: #fafafa;
+            flex-shrink: 0;
+            /* 移动端安全区域适配 */
+            padding-bottom: calc(16px + env(safe-area-inset-bottom, 0));
+        }
+
+        .btn {
+            padding: 10px 20px;
+            margin-left: 10px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            /* 触摸优化 */
+            min-height: 44px; /* iOS 推荐的最小触摸目标 */
+            touch-action: manipulation;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd8, #6a4190);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 999;
+            backdrop-filter: blur(2px); /* 现代浏览器模糊效果 */
+            -webkit-backdrop-filter: blur(2px);
+        }
+
+        /* 平板设备适配 */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .modal {
+                max-width: 600px;
+            }
+
+            .header h1 {
+                font-size: 32px;
+            }
+            
+            .header p {
+                font-size: 16px;
+            }
+        }
+
+        /* 手机设备适配 */
+        @media (max-width: 767px) {
+            .header {
+                top: 15px;
+                padding: 0 15px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+                margin-bottom: 3px;
+            }
+
+            .header p {
+                font-size: 13px;
+            }
+
+            .modal {
+                width: calc(100vw - 20px);
+                height: calc(100vh - 40px);
+                max-height: none;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                border-radius: 12px 12px 0 0; /* 移动端底部方角 */
+            }
+
+            .modal-content {
+                max-height: calc(100vh - 180px);
+                padding: 15px;
+            }
+
+            .modal-footer {
+                padding: 12px 15px;
+                text-align: center; /* 移动端居中按钮 */
+            }
+
+            .btn {
+                width: 100%;
+                margin: 5px 0;
+                margin-left: 0;
+            }
+
+            .message-input {
+                font-size: 16px; /* 防止 iOS Safari 缩放 */
+                padding: 15px;
+            }
+
+            .message-list {
+                max-height: 200px;
+            }
+
+            .message-card {
+                padding: 12px;
+                margin: 8px 0;
+            }
+        }
+
+        /* 小屏手机适配 */
+        @media (max-width: 480px) {
+            .header {
+                top: 10px;
+            }
+
+            .modal {
+                width: 100vw;
+                height: 100vh;
+                border-radius: 0;
+                margin: 0;
+            }
+
+            .modal-content {
+                max-height: calc(100vh - 160px);
+                padding: 12px;
+            }
+
+            .message-list {
+                max-height: 180px;
+            }
+        }
+
+        /* 高分辨率屏幕优化 */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+            .header h1 {
+                text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+            }
+        }
+
+        /* 深色模式支持 */
+        @media (prefers-color-scheme: dark) {
+            .modal {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+
+            .modal-content {
+                background: #2d3748;
+            }
+
+            .message-input {
+                background: #4a5568;
+                border-color: #718096;
+                color: #e2e8f0;
+            }
+
+            .message-card {
+                background: #4a5568;
+                color: #e2e8f0;
+            }
+
+            .modal-footer {
+                background: #1a202c;
+                border-color: #4a5568;
+            }
+        }
+
+        /* 减少动画的用户偏好 */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* 打印样式 */
+        @media print {
+            .modal, .overlay {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+            }
+
+            .header {
+                color: black;
+            }
+        }
+    </style>
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 左侧公告聊天室 -->
+        <div class="left-panel">
+            <div class="chat-header">
+                <h2>📢 公告聊天室</h2>
+                <p>分享你的想法和公告</p>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <!-- 聊天消息将在这里显示 -->
+            </div>
+            <div class="chat-input-area">
+                <textarea id="chatInput" class="chat-input" placeholder="输入你的消息..." rows="2"></textarea>
+                <input type="file" id="chatFileUpload" accept="image/*" style="display: none;">
+                <div id="imagePreview" class="image-preview">
+                    <img id="previewImg" src="" alt="预览图片">
+                    <div class="image-preview-controls">
+                        <span id="previewName" class="image-preview-name"></span>
+                        <button id="removeImage" class="image-preview-remove">移除</button>
+                    </div>
+                </div>
+                <div class="chat-buttons">
+                    <button id="chatImageBtn" class="chat-image-btn" title="上传图片">📷</button>
+                    <button id="chatSendBtn" class="chat-send-btn">发送消息</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧地图区域 -->
+        <div class="right-panel">
+            <div class="header">
+                <h1>人生地图</h1>
+                <p>点击省份，分享你的故事</p>
+            </div>
+            <div id="main"></div>
+        </div>
+    </div>
+
+    <!-- 简化的模态框 -->
+    <div class="overlay" id="overlay"></div>
+    <div class="modal" id="messageModal">
+        <div class="modal-header">
+            <span id="modalTitle">省份留言</span>
+        </div>
+        <div class="modal-content">
+            <div id="historySection">
+                <h4>历史留言</h4>
+                <div id="historyList" class="message-list"></div>
+            </div>
+            <textarea id="messageInput" class="message-input" placeholder="写下你的故事..." rows="3"></textarea>
+            <input type="file" id="fileUpload" class="file-input" accept="image/*" title="上传图片（可选，可只提交文字）">
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" id="cancelMessage">取消</button>
+            <button class="btn btn-primary" id="submitMessage">提交</button>
+        </div>
+    </div>
+
+    <script>
+        // 阿里云OSS适配版本
+        const chart = echarts.init(document.getElementById('main'));
+        let provinceData = {};
+        let currentProvince = '';
+
+        // 简化的API调用 - 适配后端API路径
+        const api = {
+            getCounts: () => fetch('/api/oss/counts').then(r => r.json()).then(data => {
+                // 从counts接口获取各省份的实际留言数量
+                if (data.success && data.counts) {
+                    return data.counts;
+                }
+                return {};
+            }).catch(() => ({
+                '北京': 3, '上海': 2, '广东': 5, '江苏': 4, '浙江': 3,
+                '四川': 6, '湖北': 1, '湖南': 2, '河南': 1, '山东': 3,
+                '河北': 1, '陕西': 2, '福建': 2, '安徽': 1, '云南': 1,
+                '辽宁': 1, '天津': 1, '重庆': 2, '海南': 1, '台湾': 1
+            })),
+            getMessages: (province) => fetch(`/api/oss/messages/${encodeURIComponent(province)}`).then(r => r.json()).then(data => {
+                return data.success ? data.messages || [] : [];
+            }).catch(() => []),
+            uploadFile: (file, province, message) => {
+                const form = new FormData();
+                form.append('province', province);
+                form.append('message', message);
+                if (file) {
+                    form.append('file', file);
+                }
+                // 现在支持无文件上传，file参数变为可选
+                return fetch('/api/oss/upload', {
+                    method: 'POST',
+                    body: form
+                }).then(r => r.json());
+            }
+        };
+
+        // 初始化地图
+        function initMap() {
+            const option = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}<br/>{c} 条留言'
+                },
+                visualMap: {
+                    type: 'continuous',
+                    min: 0,
+                    max: 10,
+                    text: ['高', '低'],
+                    calculable: true,
+                    left: '2%',
+                    bottom: '2%',
+                    color: ['#800000', '#ff4500', '#ff8c00', '#ffffcc']
+                },
+                geo: {
+                    map: 'china',
+                    roam: true,
+                    zoom: 1.2,
+                    center: [104.195397, 35.86166],
+                    label: {
+                        show: false,
+                        color: '#333'
+                    },
+                    itemStyle: {
+                        areaColor: '#e6f3ff',
+                        borderColor: '#fff',
+                        borderWidth: 1
+                    },
+                    emphasis: {
+                        label: { show: true },
+                        itemStyle: { areaColor: '#409eff' }
+                    }
+                },
+                series: [{
+                    type: 'map',
+                    map: 'china',
+                    geoIndex: 0,
+                    data: []
+                }]
+            };
+            chart.setOption(option);
+        }
+
+        // 加载数据
+        async function loadData() {
+            try {
+                const counts = await api.getCounts();
+                provinceData = counts;
+                updateMap();
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                // 使用模拟数据
+                provinceData = {
+                    '北京': 3, '上海': 2, '广东': 5, '江苏': 4, '浙江': 3,
+                    '四川': 6, '湖北': 1, '湖南': 2, '河南': 1, '山东': 3,
+                    '河北': 1, '陕西': 2, '福建': 2, '安徽': 1, '云南': 1,
+                    '辽宁': 1, '天津': 1, '重庆': 2, '海南': 1, '台湾': 1
+                };
+                updateMap();
+            }
+        }
+
+        // 更新地图
+        function updateMap() {
+            const mapData = Object.keys(provinceData).map(name => ({
+                name,
+                value: provinceData[name] || 0
+            }));
+            chart.setOption({
+                series: [{ data: mapData }]
+            });
+        }
+
+        // 显示模态框
+        async function showModal(province) {
+            currentProvince = province;
+            document.getElementById('modalTitle').textContent = province + ' 留言';
+            document.getElementById('messageInput').value = '';
+            document.getElementById('fileUpload').value = '';
+            
+            try {
+                const messages = await api.getMessages(province);
+                const historyList = document.getElementById('historyList');
+                historyList.innerHTML = '';
+                
+                if (messages.length === 0) {
+                    historyList.innerHTML = '<p style="color: #666; font-size: 14px;">暂无留言</p>';
+                } else {
+                    messages.forEach(msg => {
+                        const card = document.createElement('div');
+                        card.className = 'message-card';
+                        card.innerHTML = `
+                            <div class="message-text">${msg.message}</div>
+                            ${hasValidImage(msg.imageUrl) ? `<img src="${msg.imageUrl}" class="message-image">` : ''}
+                            <div class="message-time">${msg.date || msg.createTime || '未知时间'}</div>
+                        `;
+                        historyList.appendChild(card);
+                    });
+                }
+            } catch (error) {
+                console.error('获取留言失败:', error);
+            }
+            
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('messageModal').style.display = 'block';
+        }
+
+        // 隐藏模态框
+        function hideModal() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('messageModal').style.display = 'none';
+        }
+
+        // 刷新当前省份的留言列表
+        async function refreshCurrentProvinceMessages() {
+            if (!currentProvince) return;
+
+            try {
+                const messages = await api.getMessages(currentProvince);
+                const historyList = document.getElementById('historyList');
+                historyList.innerHTML = '';
+
+                if (messages.length === 0) {
+                    historyList.innerHTML = '<p style="color: #666; font-size: 14px;">暂无留言</p>';
+                } else {
+                    messages.forEach(msg => {
+                        const card = document.createElement('div');
+                        card.className = 'message-card';
+                        card.innerHTML = `
+                            <div class="message-text">${msg.message}</div>
+                            ${hasValidImage(msg.imageUrl) ? `<img src="${msg.imageUrl}" class="message-image">` : ''}
+                            <div class="message-time">${msg.date || msg.createTime || '未知时间'}</div>
+                        `;
+                        historyList.appendChild(card);
+                    });
+                    // 滚动到底部显示最新留言
+                    historyList.scrollTop = historyList.scrollHeight;
+                }
+            } catch (error) {
+                console.error('刷新留言失败:', error);
+            }
+        }
+
+        // 提交留言
+        async function submitMessage() {
+            const message = document.getElementById('messageInput').value.trim();
+            const fileInput = document.getElementById('fileUpload');
+            const file = fileInput.files[0];
+
+            if (!message) {
+                alert('请输入留言内容');
+                return;
+            }
+
+            try {
+                const response = await api.uploadFile(file, currentProvince, message);
+                
+                if (response.success) {
+                    // 清空输入框
+                    document.getElementById('messageInput').value = '';
+                    document.getElementById('fileUpload').value = '';
+
+                    // 刷新当前省份的留言列表，保持弹窗打开
+                    await refreshCurrentProvinceMessages();
+
+                    // 更新地图数据
+                    loadData();
+                } else {
+                    alert('提交失败：' + response.message);
+                }
+            } catch (error) {
+                console.error('提交失败:', error);
+                alert('提交失败，请重试');
+            }
+        }
+
+        // 事件监听
+        chart.on('click', function(params) {
+            if (params.name) {
+                showModal(params.name);
+            }
+        });
+
+        document.getElementById('submitMessage').addEventListener('click', submitMessage);
+        document.getElementById('cancelMessage').addEventListener('click', hideModal);
+        document.getElementById('overlay').addEventListener('click', hideModal);
+
+        // 响应式
+        window.addEventListener('resize', () => chart.resize());
+
+        // 辅助函数：检查图片URL是否有效
+        function hasValidImage(imageUrl) {
+            return imageUrl &&
+                   imageUrl !== 'null' &&
+                   imageUrl !== 'undefined' &&
+                   imageUrl.trim() !== '' &&
+                   imageUrl !== 'null';
+        }
+
+        // 公告聊天室功能
+        async function loadChatMessages() {
+            try {
+                const messages = await api.getMessages('公告');
+                const chatMessages = document.getElementById('chatMessages');
+                chatMessages.innerHTML = '';
+
+                if (messages.length === 0) {
+                    chatMessages.innerHTML = '<div style="text-align: center; color: #666; padding: 20px;">暂无消息</div>';
+                } else {
+                    messages.forEach(msg => {
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = 'chat-message';
+                        messageDiv.innerHTML = `
+                            <div class="chat-message-text">${msg.message}</div>
+                            ${hasValidImage(msg.imageUrl) ? `<img src="${msg.imageUrl}" class="chat-message-image">` : ''}
+                            <div class="chat-message-time">${msg.date || msg.createTime || '未知时间'}</div>
+                        `;
+                        chatMessages.appendChild(messageDiv);
+                    });
+                    // 滚动到底部
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                }
+            } catch (error) {
+                console.error('加载聊天消息失败:', error);
+            }
+        }
+
+        async function sendChatMessage() {
+            const chatInput = document.getElementById('chatInput');
+            const message = chatInput.value.trim();
+            const fileInput = document.getElementById('chatFileUpload');
+            const file = fileInput.files[0];
+
+            if (!message && !file) {
+                alert('请输入消息内容或选择图片');
+                return;
+            }
+
+            try {
+                const response = await api.uploadFile(file, '公告', message || '发送了一张图片');
+
+                if (response.success) {
+                    chatInput.value = '';
+                    fileInput.value = '';
+                    hideImagePreview();
+                    await loadChatMessages(); // 重新加载聊天消息
+                    loadData(); // 重新加载地图数据
+                } else {
+                    alert('发送失败：' + response.message);
+                }
+            } catch (error) {
+                console.error('发送消息失败:', error);
+                alert('发送失败，请重试');
+            }
+        }
+
+        function showImagePreview(file) {
+            const preview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            const previewName = document.getElementById('previewName');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                previewName.textContent = file.name;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function hideImagePreview() {
+            const preview = document.getElementById('imagePreview');
+            const previewImg = document.getElementById('previewImg');
+            const previewName = document.getElementById('previewName');
+            const fileInput = document.getElementById('chatFileUpload');
+
+            preview.style.display = 'none';
+            previewImg.src = '';
+            previewName.textContent = '';
+            fileInput.value = '';
+        }
+
+        // 聊天室事件监听
+        document.getElementById('chatSendBtn').addEventListener('click', sendChatMessage);
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChatMessage();
+            }
+        });
+
+        // 图片上传相关事件
+        document.getElementById('chatImageBtn').addEventListener('click', function() {
+            document.getElementById('chatFileUpload').click();
+        });
+
+        document.getElementById('chatFileUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                // 验证文件类型
+                if (!file.type.startsWith('image/')) {
+                    alert('请选择图片文件');
+                    e.target.value = '';
+                    return;
+                }
+
+                // 验证文件大小 (5MB)
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('图片文件不能超过5MB');
+                    e.target.value = '';
+                    return;
+                }
+
+                showImagePreview(file);
+            }
+        });
+
+        document.getElementById('removeImage').addEventListener('click', hideImagePreview);
+
+        // 定期刷新聊天消息
+        setInterval(loadChatMessages, 30000); // 每30秒刷新一次
+
+        // 初始化
+        initMap();
+        loadData();
+        loadChatMessages();
+    </script>
+</body>
+</html>
